@@ -1,0 +1,29 @@
+{
+  "name": "sistema-contable-nic",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema contable nicaraguense con facturación computarizada conforme DGI Disposiciones Técnicas 09-2007 y 03-2007",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^8.3.4",
+    "@astrojs/react": "^3.6.3",
+    "astro": "^4.16.7",
+    "better-sqlite3": "^11.5.0",
+    "driver.js": "^1.8.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.6.3"
+  }
+}

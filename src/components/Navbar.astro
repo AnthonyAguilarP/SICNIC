@@ -1,0 +1,120 @@
+---
+import { usuarioPorToken } from '../lib/auth';
+import { puede, esAdmin } from '../lib/permisos';
+
+const iconos: Record<string, string> = {
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  cash: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  key: '<path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+};
+
+const soloAdmin = ['empresa', 'backup', 'usuarios'];
+
+const rutas = [
+  { href: '/', label: 'Inicio', icon: 'home' },
+  { href: '/facturas', label: 'Facturación', icon: 'doc' },
+  { href: '/notas-credito', label: 'Notas Crédito', icon: 'undo' },
+  { href: '/recibos', label: 'Recibos', icon: 'cash' },
+  { href: '/asientos', label: 'Diario', icon: 'book' },
+  { href: '/cuentas', label: 'Cuentas', icon: 'list' },
+  { href: '/productos', label: 'Inventario', icon: 'box' },
+  { href: '/clientes', label: 'Clientes', icon: 'users' },
+  { href: '/reportes', label: 'Reportes', icon: 'chart' },
+  { href: '/empresa', label: 'Empresa', icon: 'building' },
+  { href: '/backup', label: 'Respaldo', icon: 'save' },
+  { href: '/usuarios', label: 'Usuarios', icon: 'key' },
+];
+
+const sesion = Astro.cookies.get('token')?.value;
+const user = usuarioPorToken(sesion);
+const claveDe = (href: string) => href.slice(1);
+const visibles = rutas.filter((r) => {
+  if (r.href === '/') return true;
+  const c = claveDe(r.href);
+  if (soloAdmin.includes(c)) return esAdmin(user);
+  return puede(user, c);
+});
+
+const actual = Astro.url.pathname;
+function activa(href: string) {
+  if (href === '/') return actual === '/';
+  return actual.startsWith(href);
+}
+const icono = (nombre: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconos[nombre]}</svg>`;
+const iniciales = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
+---
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="navbar-brand" href="/" aria-label="SICNIC - Inicio">
+      <span class="navbar-logo-mark" set:html={icono('layers')} />
+      <span class="navbar-brand-text">
+        <span class="navbar-brand-name">SICNIC</span>
+        <span class="navbar-brand-sub">Contable · DGI</span>
+      </span>
+    </a>
+
+    <button id="nav-toggle" class="navbar-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="navbar-menu" set:html={icono('list')}></button>
+
+    <div class="navbar-menu" id="navbar-menu">
+      <div class="navbar-links">
+        {visibles.map((r) => (
+          <a class={activa(r.href) ? 'navbar-link active' : 'navbar-link'} href={r.href}>
+            <span set:html={icono(r.icon)} />
+            <span>{r.label}</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="navbar-right">
+        {user && (
+          <div class="navbar-user">
+            <span class="navbar-avatar">{iniciales(user.nombre_completo)}</span>
+            <span class="navbar-user-text">
+              <span class="navbar-user-name">{user.nombre_completo}</span>
+              <span class={`tag ${esAdmin(user) ? 'tag-info' : 'tag-warn'}`}>{esAdmin(user) ? 'Admin' : 'Usuario'}</span>
+            </span>
+          </div>
+        )}
+        <a class={activa('/manual-usuario') || activa('/manual-tecnico') ? 'navbar-link active' : 'navbar-link'} href="/manual-usuario" title="Manual de usuario">
+          <span set:html={icono('help')} />
+          <span>Manual</span>
+        </a>
+        <button id="tour-btn" class="btn btn-outline btn-sm" type="button" title="Iniciar recorrido guiado">
+          <span set:html={icono('compass')} />
+          <span>Guía</span>
+        </button>
+        <button id="logout-btn" class="btn btn-danger btn-sm" type="button">
+          <span set:html={icono('logout')} />
+          <span>Salir</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+<script is:inline>
+  (() => {
+    const toggle = document.getElementById('nav-toggle');
+    const menu = document.getElementById('navbar-menu');
+    toggle?.addEventListener('click', () => {
+      const abierto = menu?.classList.toggle('open') ?? false;
+      toggle.setAttribute('aria-expanded', String(abierto));
+    });
+    document.getElementById('logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+  })();
+</script>
